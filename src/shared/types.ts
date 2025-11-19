@@ -31,3 +31,12 @@ export interface Settings {
   defaultLang: LanguageOption;
   showBiasBadge: boolean;
 }
+
+export interface Article {
+  title: string;
+  link: string;
+  description?: string;
+  pubDate?: string;
+  feedUrl: string;
+  guid?: string;
+}

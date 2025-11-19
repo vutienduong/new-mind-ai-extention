@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import type { BiasClassification, ToneOption, LanguageOption } from '@/shared/types';
+import React, { useState, useEffect } from 'react';
+import type { BiasClassification, ToneOption, LanguageOption, Settings } from '@/shared/types';
+import { storage } from '@/shared/storage';
 import {
   summarizeText,
   rewriteTone,
@@ -16,6 +17,22 @@ const NewsMindPanel: React.FC = () => {
   const [tone, setTone] = useState<ToneOption>('neutral');
   const [lang, setLang] = useState<LanguageOption>('');
   const [isLoading, setIsLoading] = useState(false);
+  const [settings, setSettings] = useState<Settings>({
+    defaultTone: 'neutral',
+    defaultLang: '',
+    showBiasBadge: true
+  });
+
+  // Load settings on mount
+  useEffect(() => {
+    const loadSettings = async () => {
+      const storedSettings = await storage.getSettings();
+      setSettings(storedSettings);
+      setTone(storedSettings.defaultTone);
+      setLang(storedSettings.defaultLang);
+    };
+    loadSettings();
+  }, []);
 
   const handleSummarize = async () => {
     setIsOpen(true);
@@ -43,11 +60,13 @@ const NewsMindPanel: React.FC = () => {
       // Translate if needed
       const finalSummary = await translateText(summary, lang);
 
-      // Render output
-      const biasChip = `<span class="inline-block text-xs bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-full px-2 py-1 mr-2 border border-gray-200 dark:border-gray-700">${bias.stance || 'neutral'}${bias.sensational ? ' • sensational' : ''}</span>`;
+      // Render output with bias badge (if enabled)
+      const biasChip = settings.showBiasBadge
+        ? `<span class="inline-block text-xs bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-full px-2 py-1 mr-2 border border-gray-200 dark:border-gray-700">${bias.stance || 'neutral'}${bias.sensational ? ' • sensational' : ''}</span>`
+        : '';
 
       setStatus('Done');
-      setOutput(`<h3 class="text-base font-semibold my-2">${biasChip} ${title}</h3>${mdToHtml(finalSummary)}`);
+      setOutput(`<h3 class="text-base font-semibold my-2">${biasChip}${title}</h3>${mdToHtml(finalSummary)}`);
     } catch (error) {
       setStatus('Error');
       setOutput(`<p class="text-red-600 dark:text-red-400">${error instanceof Error ? error.message : String(error)}</p>`);
