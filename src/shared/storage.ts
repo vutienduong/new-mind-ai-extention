@@ -1,4 +1,4 @@
-import type { Settings, FeedItem } from './types';
+import type { Settings, FeedItem, Article } from './types';
 
 export const storage = {
   async get<T>(key: string, fallback?: T): Promise<T | undefined> {
@@ -35,5 +35,29 @@ export const storage = {
 
   async setFeeds(feeds: FeedItem[]): Promise<void> {
     await this.set('feeds', feeds);
+  },
+
+  async getArticles(): Promise<Article[]> {
+    const articles = await this.get<Article[]>('articles', []);
+    return articles ?? [];
+  },
+
+  async setArticles(articles: Article[]): Promise<void> {
+    await this.set('articles', articles);
+  },
+
+  async addArticles(newArticles: Article[]): Promise<void> {
+    const existing = await this.getArticles();
+    const existingGuids = new Set(existing.map(a => a.guid || a.link));
+
+    // Filter out duplicates and add new articles
+    const toAdd = newArticles.filter(article =>
+      !existingGuids.has(article.guid || article.link)
+    );
+
+    if (toAdd.length > 0) {
+      const updated = [...toAdd, ...existing].slice(0, 200); // Keep max 200 articles
+      await this.setArticles(updated);
+    }
   }
 };
